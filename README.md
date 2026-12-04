@@ -12,9 +12,9 @@
 | `tables/metrics_definitions.md` | 园区运营指标口径表（7 个指标，每个写明定义与披露位置，表内无金额） |
 | `sources/registry.csv` | 来源登记表（16 条公开来源，均含访问日期 2026-12-04） |
 | `sources/*.pdf` | 两家公司 2022—2025 年共 8 份年度报告原件（巨潮资讯网下载） |
-| `verification/verify_quotes.py` | 引文逐字回查脚本（正文所有引文对 8 份年报提取文本+网页快照做空白归一化匹配） |
-| `verification/quote_check_output.txt` | 上述脚本的真实运行输出（104 条引文片段全部命中，0 未命中） |
-| `verification/web_sources/*.txt` | 中新集团官网两篇新闻、中国经济网报道的抓取快照（含来源 URL 与抓取日期） |
+| `verification/verify_quotes.py` | 引文逐字回查脚本（正文所有引文对 8 份年报提取文本+网页快照做空白归一化匹配，并机械核对引文声称页码与实际命中页） |
+| `verification/quote_check_output.txt` | 上述脚本的真实运行输出（114 条引文片段全部命中；102 处页码交叉核对全部一致，0 处不匹配） |
+| `verification/web_sources/*.txt` | 公开网页来源抓取快照（含来源 URL 与抓取日期 2026-12-04）：中新集团官网新闻 2 篇、中国经济网报道、张江高科官网 2 页、和君咨询研究页 |
 
 ## 引文可追溯性
 

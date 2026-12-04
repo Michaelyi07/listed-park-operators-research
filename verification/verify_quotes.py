@@ -65,41 +65,71 @@ def main():
                 n_ws += 1
     out.write('indexed %d web source snapshots\n\n' % n_ws)
 
-    # collect quoted spans from deliverable md files
+    # collect quoted spans from deliverable md files; also cross-check claimed citation pages
     targets = ['memo/research_memo_zh.md', 'tables/stages_x_tools.md', 'tables/metrics_definitions.md']
-    n_ok = n_fail = 0
+    n_ok = n_fail = n_pg_ok = n_pg_fail = 0
+    CITE = re.compile(r'(20\d\d)\s*年报第\s*([\d、,，\-\u2014\s]+?)页')
     for t in targets:
         fp = os.path.join(ROOT, t)
         txt = open(fp, encoding='utf-8').read()
         out.write('== %s ==\n' % t)
-        spans = re.findall(r'「([^」]{8,})」', txt)
-        for sp in spans:
-            frags = [f for f in norm(sp).split('……') if len(f) >= 6]
-            for fr in frags:
-                hits = sorted({(c, y, pg) for c, y, pg, body in corpus if fr in body})
-                # compress consecutive pages
-                if hits:
-                    n_ok += 1
-                    pages_by = {}
-                    for c, y, pg in hits:
-                        if c == 'WEB':
-                            pages_by.setdefault('WEB', []).append(pg)
-                        else:
+        # section context for company inference (memo)
+        cur_company = None
+        for line in txt.split('\n'):
+            if re.match(r'^#{1,3}\s', line):
+                if '张江高科' in line:
+                    cur_company = '600895'
+                elif '中新集团' in line:
+                    cur_company = '601512'
+            spans = list(re.finditer(r'「([^」]{8,})」', line))
+            for m in spans:
+                sp = m.group(1)
+                # collect ALL citation (year,page-set) pairs within 260 chars after span (stop at next 「)
+                rest = line[m.end():]
+                rest = rest.split('「')[0][:260]
+                cited = set()  # (year, page)
+                for cm in CITE.finditer(rest):
+                    year = int(cm.group(1))
+                    pages = [int(p) for p in re.split(r'[、,，\-\u2014\s]+', cm.group(2).strip()) if p.isdigit()]
+                    for p in pages:
+                        cited.add((year, p))
+                frags = [f for f in norm(sp).split('……') if len(f) >= 6]
+                for fr in frags:
+                    hits = sorted({(c, y, pg) for c, y, pg, body in corpus if fr in body})
+                    ar_hits = {h for h in hits if h[0] != 'WEB'}
+                    web_hits = {pg for c, y, pg in hits if c == 'WEB'}
+                    if hits:
+                        n_ok += 1
+                        pages_by = {}
+                        for c, y, pg in sorted(ar_hits):
                             pages_by.setdefault((c, y), []).append(pg)
-                    parts = []
-                    for k, v in pages_by.items():
-                        if k == 'WEB':
-                            parts.append('WEB:' + ','.join(map(str, v)))
+                        parts = []
+                        for (c, y), v in sorted(pages_by.items()):
+                            parts.append('%s-%d p%s' % (c, y, ','.join(map(str, v))))
+                        if web_hits:
+                            parts.append('WEB:' + ','.join(sorted(str(p) for p in web_hits)))
+                        hs = '; '.join(parts)
+                    else:
+                        n_fail += 1
+                        hs = ''
+                    page_msg = ''
+                    if cited and ar_hits:
+                        found = {(c, y, pg) for c, y, pg in ar_hits if (y, pg) in cited}
+                        if found:
+                            n_pg_ok += 1
+                            page_msg = ' [page-check OK: cited %s | matched %s]' % (
+                                sorted(cited), sorted({(y, pg) for c, y, pg in found}))
                         else:
-                            parts.append('%s-%d p%s' % (k[0], k[1], ','.join(map(str, v))))
-                    hs = '; '.join(sorted(parts))
-                    out.write('PASS | %s | %s\n' % (fr[:48], hs))
-                else:
-                    n_fail += 1
-                    out.write('FAIL | %s\n' % fr[:80])
+                            n_pg_fail += 1
+                            page_msg = ' [PAGE-MISMATCH: cited %s | found %s]' % (
+                                sorted(cited), sorted({(c, y, pg) for c, y, pg in ar_hits}))
+                    if hits:
+                        out.write('PASS | %s | %s%s\n' % (fr[:48], hs, page_msg))
+                    else:
+                        out.write('FAIL | %s\n' % fr[:80])
         out.write('\n')
 
-    out.write('summary: %d fragments PASS, %d fragments FAIL\n\n' % (n_ok, n_fail))
+    out.write('summary: %d fragments PASS, %d fragments FAIL; page-check %d OK, %d MISMATCH\n\n' % (n_ok, n_fail, n_pg_ok, n_pg_fail))
 
     # AC2: stage names verbatim in stages table
     st = open(os.path.join(ROOT, 'tables/stages_x_tools.md'), encoding='utf-8').read()
