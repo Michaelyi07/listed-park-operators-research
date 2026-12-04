@@ -6,7 +6,7 @@
 
 | 路径 | 内容 |
 |---|---|
-| `memo/research_memo_zh.md` | 研究备忘录（五段结构：对象、做法、可借鉴点、不适用点、公开来源链接，正文约 4400 字） |
+| `memo/research_memo_zh.md` | 研究备忘录（五段结构：对象、做法、可借鉴点、不适用点、公开来源链接，正文约 4900 中文字符） |
 | `memo/research_memo_zh.pdf` | 备忘录 PDF 版（与 Markdown 同源生成） |
 | `tables/stages_x_tools.md` | 招商环节 × 数字化工具表（覆盖线索获取、接待参观、项目评审、签约、入驻服务 5 个环节） |
 | `tables/metrics_definitions.md` | 园区运营指标口径表（7 个指标，每个写明定义与披露位置，表内无金额） |
